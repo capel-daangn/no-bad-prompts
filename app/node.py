@@ -2,14 +2,22 @@ from typing import cast, Literal
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from app.llm import load_model
-from app.state import AgentState, Router, GeneratedUserInput
+from app.state import (
+    AgentState,
+    Router,
+    PersonaGroup,
+    ExecutorState,
+    GeneratedUserResponse,
+)
 from app.prompt import (
     ANALYZER_PROMPT,
     PLANNER_PROMPT,
     MORE_INFO_PROMPT,
     EVALUATION_PROMPT,
-    GENERATED_USER_INPUT_INSTRUCTION,
+    # GENERATED_USER_INPUT_INSTRUCTION,
+    PERSONA_PROMPT,
 )
+from langgraph.constants import Send
 
 model = load_model()
 
@@ -26,7 +34,8 @@ def analyzer(state: AgentState, *, config: RunnableConfig) -> dict[str, Router]:
 def router(state: AgentState) -> Literal["ask_for_more_info", "planner"]:
     type = state.router.type
     if type == "more-info":
-        return "ask_for_more_info"
+        return "planner"
+        # return "ask_for_more_info"
     if type == "proceed":
         return "planner"
 
@@ -52,27 +61,49 @@ def planner(
     return {"messages": [response]}
 
 
-def executor(state: AgentState, *, config: RunnableConfig) -> dict[str, str]:
-    # 1. 사용자의 가상 요청 생성
-    generated_user_input_messages = [
-        SystemMessage(
-            content=GENERATED_USER_INPUT_INSTRUCTION.format(prompt=state.prompt)
-        ),
-    ]
-    generated_user_input_response = model.with_structured_output(
-        GeneratedUserInput
-    ).invoke(generated_user_input_messages)
+def create_persona_group(state: AgentState):
+    prompt = state.prompt
+    max_persona = state.max_persona
+    human_feedback = ""
 
-    # 2. 사용자의 가상 요청 실행
+    response = model.with_structured_output(PersonaGroup).invoke(
+        [
+            SystemMessage(
+                content=PERSONA_PROMPT.format(
+                    prompt=prompt,
+                    human_feedback=human_feedback,
+                    max_persona=max_persona,
+                )
+            ),
+            HumanMessage(content="Generate the set of persona."),
+        ]
+    )
+    return {"persona_group": response.persona_group}
+
+
+def persona_router(state: AgentState, *, config: RunnableConfig) -> list[Send]:
+    return [
+        Send(
+            "executor_persona",
+            {
+                "system_prompt": state.prompt,
+                "persona": persona,
+            },
+        )
+        for persona in state.persona_group
+    ]
+
+
+def executor(state: ExecutorState, *, config: RunnableConfig) -> dict[str, str]:
     executor_messages = [
-        SystemMessage(content=state.prompt),
-        HumanMessage(content=generated_user_input_response.generated_user_input),
+        SystemMessage(content=state.system_prompt),
+        HumanMessage(content=state.persona.generated_user_input),
     ]
-    executor_response = model.invoke(executor_messages)
-
+    executor_response = model.with_structured_output(GeneratedUserResponse).invoke(
+        executor_messages
+    )
     return {
-        "generated_user_input": generated_user_input_response.generated_user_input,
-        "generated_user_response": executor_response.content,
+        "generated_user_responses": [executor_response.generated_user_response],
     }
 
 
@@ -83,7 +114,7 @@ def evaluator(
         SystemMessage(
             content=EVALUATION_PROMPT.format(
                 evaluation_criteria=state.messages[0].content,
-                input_prompt_result=state.generated_user_response,
+                input_prompt_result=state.generated_user_responses,
             )
         )
     ] + state.messages
