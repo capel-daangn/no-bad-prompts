@@ -1,55 +1,33 @@
 from langchain_core.messages import AnyMessage
 from langgraph.graph import add_messages
-from typing import Annotated, Literal, Optional, TypedDict
+from typing import Annotated, Optional
 from pydantic import BaseModel, Field
 import operator
+from app.schema import EvalGraphRouter, PersonaGroup, Persona
 
 
 class InputState(BaseModel):
-    prompt: str
-    max_persona: int
-
-
-class Router(BaseModel):
-    logic: str
-    type: Literal["more-info", "proceed"]
-
-
-class Persona(BaseModel):
-    name: str = Field(description="Name of the persona.")
-    role: str = Field(description="Role of the persona in the context of the topic.")
-    description: str = Field(
-        description="Description of the persona focus, concerns, and motives."
-    )
-    generated_user_input: str = Field(
-        description="Generated user input for the persona."
-    )
-
-    @property
-    def persona(self) -> str:
-        return f"Name: {self.name}\nRole: {self.role}\nDescription: {self.description}\nGenerated User Input: {self.generated_user_input}\n"
-
-
-class PersonaGroup(BaseModel):
-    persona_group: list[Persona] = Field(
-        description="Comprehensive list of persona with their roles and generated user input.",
-    )
-
-
-class GeneratedUserResponse(BaseModel):
-    generated_user_response: str = Field(
-        description="Generated user responses for the persona."
-    )
+    prompt: str = Field(description="Prompt to be evaluated")
+    max_persona: int = Field(description="Maximum number of persona to be generated.")
 
 
 class ExecutorState(BaseModel):
-    system_prompt: str = Field(description="Prompt for the executor.")
+    system_prompt: str = Field(description="System Prompt for the executor.")
     persona: Persona = Field(description="Persona for the executor.")
 
 
-class AgentState(InputState, PersonaGroup):
+class HumanFeedbackState(BaseModel):
+    human_feedback: Optional[str] = Field(
+        description="Human feedback for the prompt.", default=""
+    )
+
+
+class AgentState(InputState, PersonaGroup, HumanFeedbackState):
     messages: Annotated[list[AnyMessage], add_messages]
-    router: Router = Field(default_factory=lambda: Router(type="proceed", logic=""))
     generated_user_responses: Annotated[list[str], operator.add] = Field(
         description="Generated user responses for the persona.", default_factory=list
+    )
+    result: str = Field(description="Result of the prompt.")
+    eval_graph_router: EvalGraphRouter = Field(
+        description="Router for the eval graph.",
     )

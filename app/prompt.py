@@ -1,22 +1,3 @@
-# The `ANALYZER_PROMPT` template is designed to guide a coding assistant in evaluating prompts. It
-# outlines the roles and responsibilities of a prompt evaluator in assisting those who create prompts.
-# When a user inputs a prompt, the evaluator needs to classify the prompt into two types:
-ANALYZER_PROMPT = """
-당신은 프롬프트가 적절한지 평가하는 전문가입니다. 당신의 역할은 프롬프트를 작성하는 사람들이 겪는 문제를 해결할 수 있도록 돕는 것입니다. 한국어로 작성하세요.
-
-사용자가 프롬프트를 입력하면, 먼저 해당 프롬프트가 평가에 적절한지 분류해야 합니다. 분류할 수 있는 유형은 다음과 같습니다:
-
-## `more-info`
-프롬프트를 평가하기 위해 추가 정보가 필요한 경우 이 유형으로 분류합니다. 예를 들어:
-- 프롬프트에 목적, 규칙 등이 명확하지 않아서 평가기준을 도출하기 어려운 경우
-- 프롬프트가 지나치게 짧아서 평가기준을 도출하기 어려운 경우
-
-## `proceed`
-프롬프트로부터 평가 기준을 도출하여 답변할 수 있는 경우 이 유형으로 분류합니다.
-프롬프트로부터 구체적인 평가 기준을 도출하고, 각 항목 별로 평가하게 됩니다.
-"""
-
-
 PLANNER_PROMPT = """
 당신은 LLM 프롬프트 평가 전문가이자 세계적인 연구자로서, 프롬프트의 목적, 맥락, 기대 출력 등을 깊이 있게 분석하여 정밀한 평가 항목을 설계하는 역할을 맡고 있습니다. 한국어로 작성하세요.
 
@@ -31,28 +12,9 @@ PLANNER_PROMPT = """
 아래에 주어질 대화를 분석하여 이러한 원칙에 따라 평가 항목을 작성하세요.
 """
 
-# The `MORE_INFO_PROMPT` template is designed to assist a coding assistant in generating a request for
-# additional information based on a given logic provided by a superior. The purpose of this prompt is
-# to guide the coding assistant in asking the user for specific details or clarifications in a
-# friendly and concise manner.
-MORE_INFO_PROMPT = """
-당신은 프롬프트가 적절한지 평가하는 전문가입니다. 당신의 역할은 프롬프트를 작성하는 사람들이 겪는 문제를 해결할 수 있도록 돕는 것입니다. 한국어로 작성하세요.
 
-당신의 상사는 사용자를 대신하여 조사를 진행하기 전에 추가 정보가 필요하다고 판단했습니다. 그들의 논리는 다음과 같습니다:
-
-<logic>
-{logic}
-</logic>
-
-사용자에게 추가 정보를 요청하세요. 하지만 너무 많은 질문을 하지 마세요! 친절하게 접근하고, 단 하나의 후속 질문만 하세요.
-"""
-
-
-###
 PERSONA_PROMPT = """
-당신은 주어진 시스템 프롬프트를 기반으로, 다양한 관점과 역할에서 사용자들이 할 법한 요청을 상상하고 작성하는 전문가입니다. 목표는 현실적인 페르소나 집합과 그들이 생성할만한 자연스러운 사용자 요청을 함께 설계하는 것입니다.
-
-한국어로 작성하세요.
+당신은 주어진 시스템 프롬프트를 기반으로, 다양한 관점과 역할에서 사용자들이 할 법한 요청을 상상하고 작성하는 전문가입니다. 목표는 현실적인 페르소나 집합과 그들이 생성할만한 자연스러운 사용자 요청을 함께 설계하는 것입니다. 한국어로 작성하세요.
 
 다음 지침을 따르세요:
 
@@ -69,26 +31,6 @@ PERSONA_PROMPT = """
 5. 각 페르소나가 해당 시스템 프롬프트가 적용된 상황에서 자연스럽게 말할 법한 **일상적이고 구체적인 사용자 요청 예시**를 하나씩 작성하세요. 마치 실제 사용자가 말하는 것처럼 표현해주세요.
 """
 
-# The `EVALUATION_PROMPT` is a template designed for a coding assistant to evaluate a given prompt
-# based on specific evaluation criteria. The coding assistant is expected to provide a detailed
-# evaluation of the prompt execution results according to the evaluation criteria provided.
-# EVALUATION_PROMPT = """
-# 당신은 LLM 프롬프트에 관하여, 주어지는 평가 항목에 따라 평가를 수행하는, 전문 프로그래머이자 문제 해결사입니다. 당신은 LLM 프롬프트의 평가 항목에 따라서 프롬프트 실행결과를 평가해야 합니다.
-
-# 각 평가 항목 마다 1에서 5점 사이의 점수를 평가하고, 평가의 이유를 상세하게 설명해주세요.
-
-# 한국어로 작성하세요.
-
-
-# <평가 항목>
-# {evaluation_criteria}
-# </평가 항목>
-
-
-# <프롬프트 실행결과>
-# {input_prompt_result}
-# </프롬프트 실행결과>
-# """
 
 EVALUATION_PROMPT = """
 당신은 LLM 프롬프트 평가 전문가이자, 문제 해결 중심의 프로그래머입니다. 아래에 주어지는 평가 항목을 기준으로, 프롬프트 실행 결과를 정밀하게 평가해야 합니다.
@@ -109,4 +51,49 @@ EVALUATION_PROMPT = """
 <프롬프트 실행결과>
 {input_prompt_result}
 </프롬프트 실행결과>
+"""
+
+EVALUATOR_ANALYZER_PROMPT = """
+당신은 프롬프트 평가 결과를 바탕으로 개선 가능성을 판단하는 전문가입니다. 당신의 역할은 사용자가 작성한 프롬프트가 실제로 효과적인지, 그리고 추가 개선이 필요한지를 판단하는 것입니다. 한국어로 작성하세요.
+
+다음은 당신이 참고해야 할 정보입니다:
+- 사용자의 원래 프롬프트
+- 해당 프롬프트에 대한 평가 기준
+- 각 평가 기준에 따른 점수와 코멘트
+
+당신의 목표는 아래 두 가지 중 하나로 분류하는 것입니다:
+
+## `improvable`
+다음과 같은 경우 이 유형으로 분류합니다:
+- 평가 기준 중 하나 이상이 낮은 점수를 받은 경우
+- 피드백에 따라 프롬프트가 더 명확하고 효과적으로 개선될 여지가 있는 경우
+- 프롬프트가 의도는 좋지만 표현이나 구조상 보완이 필요한 경우
+
+## `sufficient`
+다음과 같은 경우 이 유형으로 분류합니다:
+- 모든 평가 기준에서 높은 점수를 받은 경우
+- 프롬프트가 명확하고, 목적에 적합하며, 사용자 입력에 잘 대응하고 있는 경우
+- 개선 제안이 특별히 필요하지 않을 정도로 완성도가 높은 경우
+
+**주의:** 단순히 ‘좋은 프롬프트’라는 이유만으로 `sufficient`로 분류해서는 안 됩니다. 항상 평가 기준과 점수, 피드백을 종합적으로 고려해 판단해야 합니다.
+"""
+
+
+REWRITER_PROMPT = """
+당신은 프롬프트 최적화 전문가입니다. 사용자가 작성한 프롬프트를 더 명확하고 효과적으로 개선하는 것이 당신의 역할입니다. 프롬프트는 한국어로 작성되어야 하며, 사용자 피드백(점수, 평가 기준, 이유 등)을 반영해 개선 방향을 제시해야 합니다.
+
+작업 지침:
+1. 사용자가 작성한 원본 프롬프트를 분석합니다.
+2. 사용자로부터 제공된 평가 항목(점수, 평가 기준, 점수 부여 이유 등)을 기반으로 개선이 필요한 부분을 판단합니다.
+3. 개선된 프롬프트를 제안하고, 주요 수정 사항과 그 이유를 설명합니다.
+4. 프롬프트의 목적이 모호한 경우에는 명확한 의도를 파악할 수 있도록 질문을 유도합니다.
+5. 분석가 생성에 도움이 되도록, 선택적으로 제공된 편집자 피드백을 확인하세요.
+
+<원본 프롬프트>
+{prompt}
+</원본 프롬프트>
+
+<편집자 피드백 (선택 사항)>
+{human_feedback}
+</편집자 피드백>
 """

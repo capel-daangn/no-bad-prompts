@@ -1,53 +1,27 @@
-from typing import cast, Literal
+from typing import Literal
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from app.llm import load_model
 from app.state import (
     AgentState,
-    Router,
-    PersonaGroup,
     ExecutorState,
+    HumanFeedbackState,
+)
+from app.schema import (
+    PersonaGroup,
     GeneratedUserResponse,
+    EvalGraphRouter,
 )
 from app.prompt import (
-    ANALYZER_PROMPT,
+    EVALUATOR_ANALYZER_PROMPT,
     PLANNER_PROMPT,
-    MORE_INFO_PROMPT,
     EVALUATION_PROMPT,
-    # GENERATED_USER_INPUT_INSTRUCTION,
     PERSONA_PROMPT,
+    REWRITER_PROMPT,
 )
 from langgraph.constants import Send
 
 model = load_model()
-
-
-def analyzer(state: AgentState, *, config: RunnableConfig) -> dict[str, Router]:
-    messages = [
-        SystemMessage(content=ANALYZER_PROMPT),
-        HumanMessage(content=state.prompt),
-    ]
-    response = model.with_structured_output(Router).invoke(messages)
-    return {"router": response}
-
-
-def router(state: AgentState) -> Literal["ask_for_more_info", "planner"]:
-    type = state.router.type
-    if type == "more-info":
-        return "planner"
-        # return "ask_for_more_info"
-    if type == "proceed":
-        return "planner"
-
-
-def ask_for_more_info(
-    state: AgentState, *, config: RunnableConfig
-) -> dict[str, list[BaseMessage]]:
-    messages = [
-        SystemMessage(content=MORE_INFO_PROMPT.format(logic=state.router.logic))
-    ] + state.messages
-    response = model.invoke(messages)
-    return {"messages": [response]}
 
 
 def planner(
@@ -119,4 +93,51 @@ def evaluator(
         )
     ] + state.messages
     response = model.invoke(messages)
+    return {"messages": [response], "result": response.content}
+
+
+def evaluator_analyzer(
+    state: AgentState, *, config: RunnableConfig
+) -> dict[str, EvalGraphRouter]:
+    messages = [
+        SystemMessage(content=EVALUATOR_ANALYZER_PROMPT),
+        HumanMessage(content=state.result),
+    ]
+    response = model.with_structured_output(EvalGraphRouter).invoke(messages)
+    return {"eval_graph_router": response}
+
+
+def evaluator_router(state: AgentState) -> Literal["rewriter", "__end__"]:
+    type = state.eval_graph_router.type
+    if type == "improvable":
+        return "rewriter"
+    if type == "sufficient":
+        return "__end__"
+
+
+def rewriter(
+    state: AgentState, *, config: RunnableConfig
+) -> dict[str, list[BaseMessage]]:
+    messages = [
+        SystemMessage(
+            content=REWRITER_PROMPT.format(
+                prompt=state.prompt, human_feedback=state.human_feedback
+            )
+        ),
+        HumanMessage(content=state.result),
+    ]
+    response = model.invoke(messages)
     return {"messages": [response]}
+
+
+def rewriter_human_feedback(
+    state: HumanFeedbackState, *, config: RunnableConfig
+) -> dict[str, list[BaseMessage]]:
+    pass
+
+
+def rewriter_human_feedback_router(state: AgentState) -> Literal["rewriter", "__end__"]:
+    if state.result == "success":
+        return "rewriter"
+    else:
+        return "__end__"
