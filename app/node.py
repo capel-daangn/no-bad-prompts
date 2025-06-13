@@ -11,6 +11,7 @@ from app.schema import (
     PersonaGroup,
     GeneratedUserResponse,
     EvalGraphRouter,
+    ImprovedPrompt,
 )
 from app.prompt import (
     EVALUATOR_ANALYZER_PROMPT,
@@ -56,11 +57,18 @@ def create_persona_group(state: AgentState):
 
 
 def persona_router(state: AgentState, *, config: RunnableConfig) -> list[Send]:
+    if (
+        hasattr(state, "eval_graph_router")
+        and getattr(state.eval_graph_router, "type", None) == "improvable"
+    ):
+        prompt = state.improved_prompt
+    else:
+        prompt = state.prompt
     return [
         Send(
-            "executor_persona",
+            "actor",
             {
-                "system_prompt": state.prompt,
+                "system_prompt": prompt,
                 "persona": persona,
             },
         )
@@ -99,6 +107,11 @@ def evaluator(
 def evaluator_analyzer(
     state: AgentState, *, config: RunnableConfig
 ) -> dict[str, EvalGraphRouter]:
+    if (
+        hasattr(state, "eval_graph_router")
+        and getattr(state.eval_graph_router, "type", None) == "improvable"
+    ):
+        return {"eval_graph_router": "sufficient"}
     messages = [
         SystemMessage(content=EVALUATOR_ANALYZER_PROMPT),
         HumanMessage(content=state.result),
@@ -107,12 +120,12 @@ def evaluator_analyzer(
     return {"eval_graph_router": response}
 
 
-def evaluator_router(state: AgentState) -> Literal["rewriter", "__end__"]:
-    type = state.eval_graph_router.type
-    if type == "improvable":
-        return "rewriter"
-    if type == "sufficient":
-        return "__end__"
+# def evaluator_router(state: AgentState) -> Literal["rewriter", "__end__"]:
+#     type = state.eval_graph_router.type
+#     if type == "improvable":
+#         return "rewriter"
+#     if type == "sufficient":
+#         return "__end__"
 
 
 def rewriter(
@@ -126,18 +139,18 @@ def rewriter(
         ),
         HumanMessage(content=state.result),
     ]
-    response = model.invoke(messages)
-    return {"messages": [response]}
+    response = model.with_structured_output(ImprovedPrompt).invoke(messages)
+    return {"improved_prompt": response.improved_prompt}
 
 
-def rewriter_human_feedback(
-    state: HumanFeedbackState, *, config: RunnableConfig
-) -> dict[str, list[BaseMessage]]:
-    pass
+# def rewriter_human_feedback(
+#     state: HumanFeedbackState, *, config: RunnableConfig
+# ) -> dict[str, list[BaseMessage]]:
+#     pass
 
 
-def rewriter_human_feedback_router(state: AgentState) -> Literal["rewriter", "__end__"]:
-    if state.result == "success":
-        return "rewriter"
-    else:
-        return "__end__"
+# def rewriter_human_feedback_router(state: AgentState) -> Literal["rewriter", "__end__"]:
+#     if state.result == "success":
+#         return "rewriter"
+#     else:
+#         return "__end__"

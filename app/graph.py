@@ -1,4 +1,4 @@
-from app.state import AgentState, ExecutorState, InputState, HumanFeedbackState
+from app.state import AgentState, ExecutorState, InputState
 from langgraph.graph import StateGraph, START, END
 from app.node import (
     planner,
@@ -7,52 +7,47 @@ from app.node import (
     create_persona_group,
     persona_router,
     rewriter,
-    rewriter_human_feedback,
-    rewriter_human_feedback_router,
-    evaluator_router,
     evaluator_analyzer,
 )
 
-persona_builder = StateGraph(
-    state_schema=ExecutorState, input=ExecutorState, output=AgentState
-)
-persona_builder.add_node(executor)
-persona_builder.add_edge(START, "executor")
-persona_builder.add_edge("executor", END)
-
-
-eval_builder = StateGraph(state_schema=AgentState, input=InputState, output=AgentState)
-eval_builder.add_node(planner)
-eval_builder.add_node(create_persona_group)
-eval_builder.add_node("executor_persona", persona_builder.compile())
-eval_builder.add_node(evaluator)
-
-
-eval_builder.add_edge(START, "planner")
-eval_builder.add_edge("planner", "create_persona_group")
-eval_builder.add_conditional_edges(
-    "create_persona_group", persona_router, ["executor_persona"]
-)
-eval_builder.add_edge("executor_persona", "evaluator")
-eval_builder.add_edge("evaluator", END)
-
-
-rewriter_builder = StateGraph(
+planner_builder = StateGraph(
     state_schema=AgentState, input=InputState, output=AgentState
 )
-rewriter_builder.add_node("eval_graph", eval_builder.compile())
-rewriter_builder.add_node(evaluator_analyzer)
-rewriter_builder.add_node(rewriter)
-rewriter_builder.add_node(rewriter_human_feedback, input=HumanFeedbackState)
+planner_builder.add_node(planner)
+planner_builder.add_node(create_persona_group)
+planner_builder.add_edge(START, "planner")
+planner_builder.add_edge("planner", "create_persona_group")
+planner_builder.add_edge("create_persona_group", END)
 
-rewriter_builder.add_edge(START, "eval_graph")
-rewriter_builder.add_edge("eval_graph", "evaluator_analyzer")
-rewriter_builder.add_conditional_edges(
-    "evaluator_analyzer", evaluator_router, ["rewriter", "__end__"]
-)
-rewriter_builder.add_edge("rewriter", "rewriter_human_feedback")
-rewriter_builder.add_conditional_edges(
-    "rewriter_human_feedback", rewriter_human_feedback_router, ["rewriter", "__end__"]
-)
 
-graph = rewriter_builder.compile()
+actor_builder = StateGraph(
+    state_schema=AgentState, input=ExecutorState, output=AgentState
+)
+actor_builder.add_node(executor)
+actor_builder.add_edge(START, "executor")
+actor_builder.add_edge("executor", END)
+
+
+reflector_builder = StateGraph(
+    state_schema=AgentState, input=AgentState, output=AgentState
+)
+reflector_builder.add_node(evaluator)
+reflector_builder.add_node(evaluator_analyzer)
+reflector_builder.add_node(rewriter)
+reflector_builder.add_edge(START, "evaluator")
+reflector_builder.add_edge("evaluator", "evaluator_analyzer")
+reflector_builder.add_edge("evaluator_analyzer", "rewriter")
+reflector_builder.add_edge("rewriter", END)
+
+
+builder = StateGraph(state_schema=AgentState, input=InputState, output=AgentState)
+builder.add_node("planner", planner_builder.compile())
+builder.add_node("actor", actor_builder.compile())
+builder.add_node("reflector", reflector_builder.compile())
+
+builder.add_edge(START, "planner")
+builder.add_conditional_edges("planner", persona_router, ["actor"])
+builder.add_edge("actor", "reflector")
+builder.add_edge("reflector", END)
+
+graph = builder.compile()

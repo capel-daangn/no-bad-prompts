@@ -3,7 +3,7 @@ from langgraph.graph import add_messages
 from typing import Annotated, Optional
 from pydantic import BaseModel, Field
 import operator
-from app.schema import EvalGraphRouter, PersonaGroup, Persona
+from app.schema import EvalGraphRouter, PersonaGroup, Persona, ImprovedPrompt
 
 
 class InputState(BaseModel):
@@ -22,7 +22,7 @@ class HumanFeedbackState(BaseModel):
     )
 
 
-class AgentState(InputState, PersonaGroup, HumanFeedbackState):
+class AgentState(InputState, PersonaGroup, HumanFeedbackState, ImprovedPrompt):
     messages: Annotated[list[AnyMessage], add_messages]
     generated_user_responses: Annotated[list[str], operator.add] = Field(
         description="Generated user responses for the persona.", default_factory=list

@@ -30,5 +30,10 @@ class GeneratedUserResponse(BaseModel):
 
 
 class EvalGraphRouter(BaseModel):
-    logic: str = Field(description="Logic for the router.")
+    eval_graph_router_logic: str = Field(description="Logic for the router.")
     type: Literal["improvable", "sufficient"] = Field(description="Type of the router.")
+
+
+class ImprovedPrompt(BaseModel):
+    improved_prompt: str = Field(description="Improved prompt.")
+    improved_prompt_logic: str = Field(description="Logic for the improved prompt.")
