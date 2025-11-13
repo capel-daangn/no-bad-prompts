@@ -143,10 +143,20 @@ def rewriter(
     return {"improved_prompt": response.improved_prompt}
 
 
-# def rewriter_human_feedback(
-#     state: HumanFeedbackState, *, config: RunnableConfig
-# ) -> dict[str, list[BaseMessage]]:
-#     pass
+def loop_human_feedback(
+    state: HumanFeedbackState, *, config: RunnableConfig
+) -> dict[str, list[BaseMessage]]:
+    if state.human_feedback == "yes":
+        return {"human_feedback": "yes"}
+    else:
+        return {"human_feedback": "no"}
+
+
+def loop_router(state: AgentState) -> Literal["actor", "__end__"]:
+    if state.human_feedback == "yes":
+        return "actor"
+    else:
+        return "__end__"
 
 
 # def rewriter_human_feedback_router(state: AgentState) -> Literal["rewriter", "__end__"]:
